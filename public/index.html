@@ -1,121 +1,235 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Users App</title>
-  <!-- Link to main stylesheet for consistent styling across all pages -->
-  <link rel="stylesheet" href="css/style.css"/>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pro Shop Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* --- 1. LAYOUT RESET & CORE --- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Roboto', sans-serif; background: #f1f5f9; color: #333; overflow-x: hidden; }
+    
+    .dashboard-wrapper { display: flex; min-height: 100vh; }
+
+    /* --- 2. SIDEBAR NAVIGATION --- */
+    .sidebar {
+      width: 260px;
+      background: #1e3a8a;
+      color: white;
+      position: fixed;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+    }
+    .sidebar-logo { padding: 30px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-nav { padding: 20px 0; flex-grow: 1; }
+    .nav-item {
+      display: block;
+      padding: 15px 30px;
+      color: #cbd5e1;
+      text-decoration: none;
+      transition: 0.3s;
+      font-weight: 500;
+    }
+    .nav-item:hover, .nav-item.active { background: #f97316; color: white; border-left: 5px solid white; }
+
+    /* --- 3. MAIN CONTENT AREA --- */
+    .main-content { margin-left: 260px; flex: 1; min-height: 100vh; transition: background 0.3s; }
+    
+    /* Top Bar */
+    .top-bar {
+      background: white;
+      padding: 15px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      position: sticky;
+      top: 0;
+      z-index: 900;
+    }
+    .search-box input {
+      padding: 10px 20px;
+      border-radius: 25px;
+      border: 1px solid #ddd;
+      width: 350px;
+      outline: none;
+    }
+
+    /* --- 4. STAT CARDS --- */
+    .section { padding: 30px 40px; }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .stat-card {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      border-left: 6px solid #1e3a8a;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    }
+    .stat-number { font-size: 2rem; font-weight: bold; margin: 10px 0; }
+    .stat-change { font-size: 0.85rem; font-weight: bold; }
+    .positive { color: #10b981; }
+    .negative { color: #ef4444; }
+
+    /* --- 5. SHOP CONTENT (OLD CAROUSELS) --- */
+    .hero {
+      background: linear-gradient(45deg, #1e3a8a, #3b82f6);
+      height: 200px;
+      border-radius: 15px;
+      margin-bottom: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: cyan;
+      font-size: 1.8rem;
+      text-align: center;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    .carousel {
+      display: flex;
+      overflow-x: auto;
+      gap: 20px;
+      padding-bottom: 15px;
+      scroll-behavior: smooth;
+    }
+    .carousel::-webkit-scrollbar { height: 8px; }
+    .carousel::-webkit-scrollbar-thumb { background: #f97316; border-radius: 10px; }
+
+    .product-card {
+      min-width: 200px;
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      transition: 0.3s;
+    }
+    .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+    .product-card img { width: 100%; height: 150px; object-fit: cover; }
+    .product-info { padding: 15px; text-align: center; }
+
+    /* --- 6. DARK MODE --- */
+    .dark { background: #0f172a; color: #f8fafc; }
+    .dark .main-content { background: #0f172a; }
+    .dark .top-bar, .dark .stat-card, .dark .product-card { background: #1e293b; border-color: #334155; color: white; }
+    .dark .top-bar input { background: #334155; color: white; border: none; }
+  </style>
 </head>
 <body>
 
-  <!-- 
-    INDEX.HTML - Main Landing Page
-    ================================
-    This is the home page of the application. It displays a list of all users.
+<div class="dashboard-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><h2>SHOP ADMIN</h2></div>
     
-    INTEGRATION:
-    - Uses auth.js for authentication (requireLogin function)
-    - Uses api.js for fetching user data from backend
-    - Uses helper.js for UI utilities (modals, toasts)
-    - Links to login.html if user is not authenticated
+      <nav class="sidebar-nav">
+  <a href="dashboard.html" class="nav-item active">📊 Dashboard</a>
+  <a href="inventory.html" class="nav-item">📦 Inventory</a>
+   <a href="#" class="nav-item">🛒 Orders</a>
+    <a href="#" class="nav-item">👥 Customers</a>
+      <a href="#" class="nav-item">⚙️ Settings</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
     
-    FLOW:
-    1. Page loads and calls requireLogin() to check authentication
-    2. If not logged in, redirects to pages/login.html
-    3. If logged in, displays user list (currently shows loading state)
-    4. Navigation bar shows current user and logout option
-  -->
-
-  <!-- 
-    NAVIGATION BAR
-    - Shows app logo and main navigation links
-    - nav-user-area div is populated by updateNavbar() function from auth.js
-    - Displays logged-in user info and logout button when authenticated
-  -->
-  <nav class="navbar">
-    <a class="navbar-logo" href="index.html">User<span>API</span></a>
-    <div class="navbar-links">
-      <a href="index.html">All Users</a>
-      <a href="pages/add.html">+ Add User</a>
-      <!-- This div is dynamically filled by auth.js updateNavbar() function -->
-      <div id="nav-user-area" style="display:flex;align-items:center;gap:8px;margin-left:8px;"></div>
-    </div>
-  </nav>
-
-  <!-- 
-    MAIN CONTENT AREA
-    - Displays page title and description
-    - product-grid div will be populated with user cards via JavaScript
-    - Shows loading spinner until data is fetched from API
-  -->
-  <main class="page">
-    <h1 class="page-title">All Users</h1>
-    <p class="page-sub">Fetched live from API · click Edit or Delete on any card</p>
-
-    <div class="card">
-      <div class="card-title">User List</div>
-      <!-- This div will contain user cards populated by JavaScript -->
-      <div id="product-grid">
-        <div class="loader"><span class="spinner"></span> Loading...</div>
+    <header class="top-bar">
+      <div class="search-box">
+        <input type="text" id="global-search" placeholder="Search orders, products, or users...">
       </div>
+      <div class="user-actions">
+        <button onclick="toggleDarkMode()" style="padding: 8px 12px; cursor: pointer; border-radius: 8px; border: 1px solid #ddd;">🌙 Mode</button>
+        <a href="/logout" style="margin-left: 15px; color: #1e3a8a; text-decoration: none; font-weight: bold;">Logout</a>
+      </div>
+    </header>
+
+    <div class="section">
+      <div class="dashboard-grid">
+        <div class="stat-card">
+          <h3>Total Revenue</h3>
+          <p class="stat-number">$12,450.00</p>
+          <span class="stat-change positive">↑ 12.5% from last month</span>
+        </div>
+        <div class="stat-card" style="border-left-color: #ef4444;">
+          <h3>Active Orders</h3>
+          <p class="stat-number">48</p>
+          <span class="stat-change">Processing</span>
+        </div>
+        <div class="stat-card" style="border-left-color: #f97316;">
+          <h3>Low Stock Items</h3>
+          <p class="stat-number">4</p>
+          <span class="stat-change negative">Immediate Action</span>
+        </div>
+        <div class="stat-card" style="border-left-color: #10b981;">
+          <h3>Customers</h3>
+          <p class="stat-number">1,240</p>
+          <span class="stat-change positive">↑ 8 new today</span>
+        </div>
+      </div>
+
+      <div class="hero">
+        Welcome Back, Admin! <br> Here's what's happening today.
+      </div>
+
+      <h2 style="color: #f97316; margin-bottom: 20px;">🔥 Trending Products</h2>
+      <div class="carousel" id="trending-products">
+        </div>
+
+      <h2 style="color: #f97316; margin: 40px 0 20px 0;">🌟 Popular Products</h2>
+      <div class="carousel" id="popular-products">
+        </div>
     </div>
   </main>
+</div>
 
-  <!-- 
-    EDIT MODAL
-    - Hidden by default (shown when user clicks Edit button on a user card)
-    - Contains form fields for editing user information
-    - closeModal() function from helper.js hides the modal
-    - submitEdit() function would send updated data to API (needs implementation)
-    - edit-id hidden field stores the user ID being edited
-  -->
-  <div class="modal-overlay" id="edit-modal">
-    <div class="modal">
-      <div class="modal-title"> Edit User</div>
-      <!-- Hidden field to store user ID during edit -->
-      <input type="hidden" id="edit-id"/>
-      <div class="form-row">
-        <div class="form-group full">
-          <label>Full Name</label>
-          <input type="text" id="edit-name" placeholder="User name"/>
-        </div>
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="edit-email" placeholder="User email"/>
-        </div>
-        <div class="form-group">
-          <label></label>
-          <input type="text" id="edit-category" placeholder="e.g. electronics"/>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <!-- Cancel button closes modal without saving -->
-        <button class="btn btn-gray" onclick="closeModal('edit-modal')">Cancel</button>
-        <!-- Save button triggers submitEdit() to update user data -->
-        <button class="btn btn-green" id="btn-save-edit" onclick="submitEdit()">Save Changes</button>
-      </div>
-    </div>
-  </div>
+<script>
+// 1. Toggle Dark Mode
+function toggleDarkMode() {
+  document.body.classList.toggle('dark');
+}
 
-  <footer>users-app · index.html · uses js/api.js + js/users.js</footer>
+// 2. Load Trending & Popular (Your API logic)
+async function loadDashboardContent() {
+  try {
+    // These URLs must match your back-end routes
+    const trending = await fetch('/api/products?filter=trending').then(r => r.json());
+    const popular = await fetch('/api/products?filter=popular').then(r => r.json());
 
-  <!-- 
-    JAVASCRIPT FILES - Load order is important!
-    1. auth.js - Must load first (provides authentication functions)
-    2. api.js - Provides API communication functions
-    3. helpers.js - Provides UI utility functions (modals, toasts)
-    
-    After scripts load, requireLogin() checks if user is authenticated.
-    If not authenticated, user is redirected to login page.
-  -->
-  <script src="js/auth.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/helpers.js"></script>
-  <script>
-    // Check authentication status when page loads
-    // Redirects to login page if no valid token found
-    requireLogin();
-  </script>
+    const trendingContainer = document.getElementById('trending-products');
+    const popularContainer = document.getElementById('popular-products');
+
+    function createCard(p) {
+      const card = document.createElement('div');
+      card.className = 'product-card';
+      card.innerHTML = `
+        <img src="${p.image || 'https://via.placeholder.com/150'}" alt="${p.name}">
+        <div class="product-info">
+          <h3>${p.name}</h3>
+          <p>$${parseFloat(p.price).toFixed(2)}</p>
+        </div>
+      `;
+      return card;
+    }
+
+    trending.forEach(p => trendingContainer.appendChild(createCard(p)));
+    popular.forEach(p => popularContainer.appendChild(createCard(p)));
+
+  } catch (error) {
+    console.log("Note: API data not found. Please ensure your backend is running.");
+  }
+}
+
+// 3. Initialize everything
+window.onload = loadDashboardContent;
+</script>
+
 </body>
 </html>
